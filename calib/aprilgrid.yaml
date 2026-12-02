@@ -1,0 +1,6 @@
+# Match these values to the measured printed AprilGrid.
+target_type: aprilgrid
+tagCols: 6
+tagRows: 6
+tagSize: 0.035
+tagSpacing: 0.3
