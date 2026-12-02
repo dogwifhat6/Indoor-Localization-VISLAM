@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+runs/
+.vislam/
+.gradle/
+.kotlin/
+local.properties
+.DS_Store
+*.apk
+*.aab
+*.jks
+*.keystore
+.env
