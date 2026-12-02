@@ -2,18 +2,18 @@
 
 Repository — [dogwifhat6/Scooty-Diva-trajectory](https://github.com/dogwifhat6/Scooty-Diva-trajectory)
 
-Shivam Thanki (@ThankiShivam) is Person 1 and owns the first capture/data PR. A minimal scaffold establishes main. Person 2 starts after the capture/data PR merges. Person 3 starts after Person 2's PR merges. Each person creates four issues, applies one patch, provides verification evidence and asks the next person to review.
+Shivam Thanki (@ThankiShivam) owns the first capture/data PR. A minimal scaffold establishes main. Aryan starts after the capture/data PR merges. Vishwam starts after Aryan's PR merges. Each person creates four issues, applies one patch, provides verification evidence and asks the next person to review.
 
 | Owner | Patch | Branch | Reviewer |
 | --- | --- | --- | --- |
-| Person 2 | 02-estimation.patch | feature/estimation | Person 3 |
-| Person 3 | 03-dashboard.patch | feature/dashboard | Shivam Thanki |
+| Aryan | aryan.patch | feature/aryan | Vishwam |
+| Vishwam | vishwam.patch | feature/vishwam | Shivam Thanki |
 
 The attached patches are tailored to this repository and include the appropriate README update at each stage. Keep them outside your clone. Repository collaborators must accept their invitation before pushing. Use your own Git identity, inspect it with git config user.name and git config user.email, and record your actual work in the PR.
 
 ## Four issues per teammate
 
-On GitHub select Issues, New issue. For Person 2 use docs/issues/P2-1.md through P2-4.md. For Person 3 use P3-1.md through P3-4.md. Copy each heading as its title and the remaining text as its body. Assign yourself and record the four actual issue numbers. These issue drafts are also included in this handoff ZIP. The numbers need not be consecutive.
+On GitHub select Issues, New issue. For Aryan use docs/issues/P2-1.md through P2-4.md. For Vishwam use P3-1.md through P3-4.md. Copy each heading as its title and the remaining text as its body. Assign yourself and record the four actual issue numbers. These issue drafts are also included in this handoff ZIP. The numbers need not be consecutive.
 
 In your PR use the supplied P2.md or P3.md template and replace all four ISSUE placeholders. Use one closing line per issue, such as Closes #12. Target main. Attach your test results and relevant metrics or screenshots. A teammate reviews the changes and reproduces the checks, then approves. A collaborator selects Squash and merge after review. Confirm all four linked issues close and tell the next teammate to update main.
 
@@ -33,9 +33,9 @@ git pull --ff-only origin main
 ```sh
 git switch main
 git pull --ff-only origin main
-git switch -c feature/estimation
-git apply --check /absolute/path/to/patches/02-estimation.patch
-git apply /absolute/path/to/patches/02-estimation.patch
+git switch -c feature/aryan
+git apply --check /absolute/path/to/patches/aryan.patch
+git apply /absolute/path/to/patches/aryan.patch
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[test]'
@@ -46,7 +46,7 @@ python scripts/check_result.py runs/stage2-result/results.json
 git diff --check
 git add .
 git commit -m "Integrate estimators, mapping and quantitative evaluation"
-git push -u origin feature/estimation
+git push -u origin feature/aryan
 ```
 
 For the remaining two estimator acceptance checks, run the following commands before opening the PR.
@@ -57,14 +57,14 @@ vislam process runs/stage2-revisit runs/stage2-relocalized --estimators E1 M --m
 vislam process runs/stage2-recording runs/stage2-openvins --estimators E0 E1 --odometry examples/openvins-synthetic.tum
 ```
 
-Open the PR into `main` with `docs/pull-requests/P2.md`, actual issue references, command output and Person 3 as reviewer. Merge it. Person 3 updates their own clone and starts patch 3. Use fresh output directory names if repeating checks.
+Open the PR into `main` with `docs/pull-requests/P2.md`, actual issue references, command output and Vishwam as reviewer. Merge it. Vishwam updates their own clone and starts patch 3. Use fresh output directory names if repeating checks.
 
 ```sh
 git switch main
 git pull --ff-only origin main
-git switch -c feature/dashboard
-git apply --check /absolute/path/to/patches/03-dashboard.patch
-git apply /absolute/path/to/patches/03-dashboard.patch
+git switch -c feature/vishwam
+git apply --check /absolute/path/to/patches/vishwam.patch
+git apply /absolute/path/to/patches/vishwam.patch
 docker compose up --build --wait dashboard
 docker compose run --rm --entrypoint python dashboard -m unittest discover -s tests -v
 docker compose run --rm dashboard demo /data/pr3-check
@@ -72,10 +72,10 @@ docker compose run --rm --entrypoint python dashboard scripts/check_result.py /d
 git diff --check
 git add .
 git commit -m "Add replay dashboard, recoverable jobs and local deployment"
-git push -u origin feature/dashboard
+git push -u origin feature/vishwam
 ```
 
-Open the dashboard at `http://127.0.0.1:8080/`. Run the demo, reload while it processes, inspect the map and evaluation, test the replay controls, and download metrics. Open the generated HTML directly in a browser. Include desktop and phone-width screenshots in the PR, copy `docs/pull-requests/P3.md`, replace issue references, and request Person 1's review. Merge after the checks pass.
+Open the dashboard at `http://127.0.0.1:8080/`. Run the demo, reload while it processes, inspect the map and evaluation, test the replay controls, and download metrics. Open the generated HTML directly in a browser. Include desktop and phone-width screenshots in the PR, copy `docs/pull-requests/P3.md`, replace issue references, and request Shivam Thanki's review. Merge after the checks pass.
 
 GitHub closes linked issues on merging into its default branch when the PR description contains a closing keyword for each issue, for example `Closes #12`. Keep `main` as the default branch. [GitHub issue linking](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
 

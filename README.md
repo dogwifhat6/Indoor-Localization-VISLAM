@@ -21,6 +21,6 @@ Expected output is six passing tests and a generated recording with 346 camera f
 
 ## Continue integration
 
-Person 2 adds estimation, mapping and evaluation. Person 3 adds the browser dashboard, job API and Docker configuration. Follow [the contributor handoff](docs/next-contributors.md) for the four issues, patch application, review and merge steps for each person.
+Aryan adds estimation, mapping and evaluation. Vishwam adds the browser dashboard, job API and Docker configuration. Follow [the contributor handoff](docs/next-contributors.md) for the four issues, patch application, review and merge steps for each person.
 
 The technical workflow and verification notes describe the complete prepared package. Availability in this branch is limited to the capture/data stage until the later PRs merge.

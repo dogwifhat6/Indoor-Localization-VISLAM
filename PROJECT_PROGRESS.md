@@ -6,11 +6,11 @@ This checkpoint contains the Android recorder, calibration and recording checks,
 
 | Member | Current implementation ownership | Review responsibility |
 | --- | --- | --- |
-| Shivam Thanki (@ThankiShivam) | Phone recorder, calibration, data contracts, geometry and synthetic inputs | Review Person 3's integration and dashboard |
-| Person 2 | OpenVINS integration, ArUco mapping, graph estimation, evaluation and command line | Review Person 1's recording contracts |
-| Person 3 | API, dashboard, job recovery, Docker and reproducible delivery | Review Person 2's estimator outputs |
+| Shivam Thanki (@ThankiShivam) | Phone recorder, calibration, data contracts, geometry and synthetic inputs | Review Vishwam's integration and dashboard |
+| Aryan | OpenVINS integration, ArUco mapping, graph estimation, evaluation and command line | Review Shivam Thanki's recording contracts |
+| Vishwam | API, dashboard, job recovery, Docker and reproducible delivery | Review Aryan's estimator outputs |
 
-Each member owns four issue briefs and one PR. These are ownership assignments for supplied implementation and verification. Replace placeholders with team members and record their actual work. See [team workflow](docs/team-guide.md).
+Each member owns four issue briefs and one PR. These are ownership assignments for supplied implementation and verification. Record each member's actual work. See [team workflow](docs/team-guide.md).
 
 The default synthetic fixture gives trajectory RMSE of approximately 0.598 m for E0, 0.138 m for E1, 0.018 m for E2 and 0.100 m for M. M covers about 70.5% of frames, and the other three cover 100%. E0 in this fixture has deliberately injected drift. A separate historical OpenVINS replay of simulated imagery gives 3.329 m for E0 and 2.327 m for E1 at 91.3% coverage. See the CSVs in `examples/`.
 
