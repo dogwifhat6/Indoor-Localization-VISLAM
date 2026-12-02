@@ -1,0 +1,62 @@
+{
+  "K": [
+    [
+      470.0,
+      0.0,
+      320.0
+    ],
+    [
+      0.0,
+      468.0,
+      200.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "distortion": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "resolution": [
+    640,
+    400
+  ],
+  "T_body_cam": [
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.029
+    ],
+    [
+      -1.0,
+      0.0,
+      0.0,
+      0.011
+    ],
+    [
+      0.0,
+      -1.0,
+      0.0,
+      0.016
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "camera_to_imu_offset_s": 0.0024,
+  "imu": {
+    "accelerometer_noise_density": 0.008,
+    "gyroscope_noise_density": 0.0014,
+    "accelerometer_random_walk": 0.006,
+    "gyroscope_random_walk": 0.0006
+  }
+}
