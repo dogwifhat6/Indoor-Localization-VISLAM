@@ -1,0 +1,17 @@
+services:
+  dashboard:
+    build: .
+    ports:
+      - "${VISLAM_BIND_ADDRESS:-127.0.0.1}:${VISLAM_PORT:-8080}:8080"
+    volumes:
+      - ./runs/dashboard:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/datasets', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  openvins:
+    profiles: [openvins]
+    build: ./baselines/openvins
+    volumes:
+      - ./runs:/runs

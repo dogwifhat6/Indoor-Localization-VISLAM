@@ -1,6 +1,6 @@
 # Prepared project progress
 
-Repository integration is at the capture/data stage. Estimation and dashboard modules are supplied as later patches. This document records the complete prepared package and its previous checks.
+The three source contributions are integrated. This document records the prepared package and its synthetic verification. Physical room verification remains pending.
 
 This checkpoint contains the Android recorder, calibration and recording checks, OpenVINS replay integration, GTSAM estimation and mapping, a browser dashboard, Docker setup and quantitative evaluation. Simulation exercises all four estimator paths and saved-map relocalization. Real-phone accuracy and the five physical experiments in the course handout remain pending.
 
