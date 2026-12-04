@@ -1,0 +1,11 @@
+{
+  "provenance": "Synthetic revisit using the saved map from the seeded room loop",
+  "time_to_first_fix_s": 0.0,
+  "first_fix_marker_ids": [
+    1,
+    0
+  ],
+  "first_fix_position_error_m": 0.009461736111539713,
+  "e1_ate_rmse_m": 0.1284914408592429,
+  "e1_coverage_pct": 100.0
+}

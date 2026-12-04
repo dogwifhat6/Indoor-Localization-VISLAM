@@ -2,25 +2,20 @@
 
 IE415 Group 20 visual-inertial mapping project.
 
-This first contribution provides the Android camera/IMU recorder, recording format validation, calibration helpers, coordinate transforms and synthetic camera/IMU inputs. Shivam Thanki (@ThankiShivam) owns capture and data contracts. Estimation and the dashboard follow in two sequential PRs.
+Capture, calibration, synthetic inputs, OpenVINS integration, marker mapping and quantitative evaluation are integrated. The dashboard and Docker service arrive with the next contribution.
 
 ## Verify this stage
-
-Use Python 3.11 from the repository root.
 
 ```sh
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[test]'
 python -m unittest discover -s tests -v
-python -c 'from vislam.synthetic import generate; generate("runs/capture-check")'
-python -c 'from vislam.dataset import Dataset; print(Dataset.load("runs/capture-check").sync_report())'
+vislam generate runs/stage2-recording
+vislam process runs/stage2-recording runs/stage2-result
+python scripts/check_result.py runs/stage2-result/results.json
 ```
 
-Expected output is six passing tests and a generated recording with 346 camera frames. Use a fresh output directory for each generation. The Android source and build instructions are included. Actual phone capture and calibration remain pending.
+Expect ten tests and the default 346-frame synthetic result. Choose fresh output paths for repeated checks. Actual phone calibration and room experiments remain pending.
 
-## Continue integration
-
-Aryan adds estimation, mapping and evaluation. Vishwam adds the browser dashboard, job API and Docker configuration. Follow [the contributor handoff](docs/next-contributors.md) for the four issues, patch application, review and merge steps for each person.
-
-The technical workflow and verification notes describe the complete prepared package. Availability in this branch is limited to the capture/data stage until the later PRs merge.
+Vishwam follows [the repository handoff](docs/next-contributors.md) after this PR merges. See [the technical workflow](docs/workflow.md) for estimation and coordinate conventions.
