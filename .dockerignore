@@ -1,0 +1,8 @@
+runs
+.venv
+.vislam
+.git
+.DS_Store
+android-recorder
+**/__pycache__
+**/*.egg-info

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#152f30">
+  <title>VISLAM · Replay workbench</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/plotly.js" defer></script>
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="topbar">
+    <div class="top-inner">
+      <div class="brand"><span class="fiducial" aria-hidden="true"></span><strong>VISLAM</strong><span class="brand-context">Replay workbench</span></div>
+      <nav id="navigation" aria-label="Run views" hidden>
+        <button class="tab selected" type="button" data-view="overview" aria-current="page">Overview</button>
+        <button class="tab" type="button" data-view="diagnostics">Diagnostics</button>
+        <button class="tab" type="button" data-view="evaluation">Evaluation</button>
+      </nav>
+      <div class="top-right">
+        <span id="data-badge" class="data-badge" hidden><i></i><span></span></span>
+        <button id="open-workspace" class="btn top-btn server-only" type="button">Recordings</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell" tabindex="-1">
+    <section id="empty" class="empty card" hidden>
+      <span class="fiducial dark-fiducial" aria-hidden="true"></span>
+      <h1>Replay a room recording</h1>
+      <p>Trace a walk through a room. See how fixed landmarks improve the estimated path.</p>
+      <ol class="workflow-steps">
+        <li><strong>Record</strong><span>Capture camera and IMU data on your phone.</span></li>
+        <li><strong>Process</strong><span>Upload the ZIP with your calibration and odometry.</span></li>
+        <li><strong>Review</strong><span>Replay the map and compare accuracy across estimators.</span></li>
+      </ol>
+      <div class="actions empty-actions">
+        <button class="btn primary" type="button" id="empty-sample">Run synthetic demo</button>
+        <button class="btn" type="button" id="empty-upload">Upload a recording</button>
+      </div>
+    </section>
+    <div id="active-job" class="notice job-status" role="status" hidden>
+      <span class="spinner" aria-hidden="true"></span><span id="active-job-message"></span>
+      <button class="link-btn" id="view-job" type="button">View progress</button>
+    </div>
+    <div id="global-notice" class="notice" role="status" hidden></div>
+
+    <section id="run" hidden>
+      <div class="run-heading">
+        <div class="run-label">
+          <p id="run-meta" class="eyebrow"></p>
+          <h1 id="run-title"></h1>
+          <p id="run-caption" class="subtitle"></p>
+        </div>
+        <div class="actions">
+          <button class="btn" type="button" id="export-metrics">↓ Metrics CSV</button>
+          <button class="btn primary" type="button" id="export-map">↓ Marker map</button>
+        </div>
+      </div>
+
+      <section id="overview" class="view">
+        <div id="kpis" class="kpis"></div>
+        <div class="dashboard-grid">
+          <section class="card map-card">
+            <div class="card-head map-head">
+              <div><h2>Room map</h2><p id="map-subtitle"></p></div>
+              <div class="map-options">
+                <label class="sr" for="map-estimator">Marker map source</label>
+                <select id="map-estimator" hidden></select>
+                <div class="segmented" role="group" aria-label="Map perspective">
+                  <button id="view-plan" type="button" aria-pressed="true">Plan</button>
+                  <button id="view-3d" type="button" aria-pressed="false">3D</button>
+                </div>
+              </div>
+            </div>
+            <div class="map-toolbar"><div id="layers" class="layers" aria-label="Map layers"></div><button type="button" class="link-btn" id="export-png">↓ PNG</button></div>
+            <div id="map" class="map-chart" aria-label="Estimated trajectories and fiducial landmarks"></div>
+            <div class="map-key" id="map-key"></div>
+            <div class="playback">
+              <button class="btn play" id="play" type="button" aria-label="Play recording">▶</button>
+              <label class="sr" for="seek">Recording position</label>
+              <input id="seek" type="range" value="0" min="0" step="1">
+              <output id="play-time" for="seek"></output>
+            </div>
+          </section>
+          <aside class="aside">
+            <section class="card camera-card">
+              <div class="card-head"><div><h2>Camera replay</h2><p>Sampled frames with ArUco corners</p></div></div>
+              <figure id="camera-preview" class="camera-preview"><img id="frame-image" alt=""><figcaption id="frame-caption"></figcaption></figure>
+              <div class="preview-footer">
+                <div id="frame-markers" class="marker-chips"></div>
+                <div class="preview-nav">
+                  <button type="button" class="btn icon" id="photo-prev" aria-label="Previous preview">‹</button>
+                  <button type="button" class="btn icon" id="photo-next" aria-label="Next preview">›</button>
+                </div>
+              </div>
+            </section>
+            <section class="card diagnostic-card">
+              <div class="card-head"><div><h2>Run diagnostics</h2><p>Acquisition and graph statistics</p></div></div>
+              <dl class="stat-list" id="overview-diagnostics"></dl>
+              <button type="button" class="link-btn card-link" data-open-view="diagnostics">Inspect diagnostics →</button>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="diagnostics" class="view" hidden>
+        <div id="diag-warnings"></div>
+        <div class="diagnostics-grid">
+          <section class="card">
+            <div class="card-head"><div><h2>Marker visibility</h2><p>Detected IDs, rejected corners and loop closures</p></div><button class="link-btn" type="button" id="export-observations">↓ CSV</button></div>
+            <div id="visibility-chart" class="wide-chart" aria-label="Marker detection timeline"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Synchronization</h2><p>Camera timestamps on the IMU clock</p></div></div>
+            <dl class="stat-list tall-list" id="sync-list"></dl>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>IMU samples</h2><p id="imu-subtitle">Acceleration in m/s²</p></div>
+              <div id="imu-switch" class="segmented" role="group" aria-label="IMU signal">
+                <button data-imu="accel" type="button" aria-pressed="true">Accel</button>
+                <button data-imu="gyro" type="button" aria-pressed="false">Gyro</button>
+              </div>
+            </div>
+            <div id="imu-chart" class="wide-chart" aria-label="IMU signal over time"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Graph and runtime</h2><p id="graph-subtitle"></p></div></div>
+            <dl class="stat-list tall-list" id="graph-list"></dl>
+          </section>
+        </div>
+      </section>
+
+      <section id="evaluation" class="view" hidden>
+        <div class="eval-grid">
+          <section class="card eval-metrics">
+            <div class="card-head"><div><h2>Estimator comparison</h2><p id="evaluation-note"></p></div><button class="link-btn" type="button" id="export-eval">↓ CSV</button></div>
+            <div class="table-wrap"><table id="metrics-table"></table></div>
+            <p id="unavailable" class="muted inset" hidden></p>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Trajectory error</h2><p>Shaded intervals have no detected marker</p></div>
+              <div id="error-switch" class="segmented" role="group" aria-label="Error measure">
+                <button data-error="position_error_m" type="button" aria-pressed="true">Position</button>
+                <button data-error="heading_error_deg" type="button" aria-pressed="false">Heading</button>
+              </div>
+            </div>
+            <div id="error-chart" class="wide-chart" aria-label="Trajectory error over time"></div>
+          </section>
+          <section class="card">
+            <div class="card-head"><div><h2>Marker survey error</h2><p>Estimated landmarks compared against their survey poses</p></div></div>
+            <div id="marker-errors" class="table-wrap"></div>
+          </section>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="workspace" aria-labelledby="workspace-title">
+    <div class="dialog-head"><h2 id="workspace-title">Recordings</h2><button type="button" class="btn icon" id="close-workspace" aria-label="Close recordings">×</button></div>
+    <div class="dialog-content">
+      <div class="actions workspace-actions">
+        <label class="btn primary upload-label" for="dataset-zip">↑ Upload ZIP</label>
+        <input type="file" id="dataset-zip" class="sr" accept=".zip">
+        <button id="run-sample" class="btn" type="button">Run synthetic demo</button>
+      </div>
+      <p class="upload-help">Upload one recording ZIP with <code>cam0/</code> and <code>imu0/</code>. Maximum archive size 1.25 GB. Calibration is required for processing.</p>
+      <form id="process-form">
+        <label class="field">Recording<select name="dataset_id" id="recording-select" required></select></label>
+        <p id="dataset-description" class="muted field-help"></p>
+        <fieldset><legend>Estimators</legend>
+          <div class="checkboxes">
+            <label><input type="checkbox" name="estimator" value="E0" checked> E0 VIO</label>
+            <label><input type="checkbox" name="estimator" value="E1" checked> E1 VIO + markers</label>
+            <label><input type="checkbox" name="estimator" value="E2" checked> E2 IMU + markers</label>
+            <label><input type="checkbox" name="estimator" value="M" checked> M Marker-only</label>
+          </div>
+        </fieldset>
+        <div class="form-grid">
+          <label class="field">Anchor mode
+            <select name="mode" id="anchor-mode">
+              <option value="auto">Auto</option>
+              <option value="survey">Surveyed anchors</option>
+              <option value="landmark">Local landmark origin</option>
+              <option value="saved">Relocalize in saved map</option>
+            </select>
+          </label>
+          <label class="field">Marker IDs <input name="marker_ids" placeholder="All, or 0,1,2,3"></label>
+        </div>
+        <label class="field" id="saved-field" hidden>Saved map JSON<input type="file" name="saved_map" accept=".json"></label>
+        <details>
+          <summary>Attach calibration, survey or odometry</summary>
+          <label class="field">Calibration JSON<input type="file" name="calibration" accept=".json"></label>
+          <label class="field">Room survey JSON<input type="file" name="room" accept=".json"></label>
+          <label class="field">Body trajectory in TUM format<input type="file" name="odometry" accept=".tum,.txt"></label>
+        </details>
+        <button type="submit" class="btn primary" id="process-run">Process recording</button>
+      </form>
+      <p id="workspace-status" class="muted" aria-live="polite"></p>
+      <pre tabindex="0" id="process-log" aria-label="Processing log" hidden></pre>
+    </div>
+  </dialog>
+</body>
+</html>
