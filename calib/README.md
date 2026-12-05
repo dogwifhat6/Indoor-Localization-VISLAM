@@ -4,7 +4,7 @@ Use the same rear camera, resolution, fixed focus and stabilization settings for
 
 ## Camera
 
-Record 30–50 varied views of a rigid ChArUco target. Enter the board's square grid dimensions and measured lengths in metres. Select an ArUco dictionary distinct from the room markers.
+Record 30–50 varied views of a rigid ChArUco target. Enter the board's square grid dimensions and measured lengths in metres. Select an ArUco dictionary distinct from the room markers. [The printable board](IE415_ChArUco_7x5_40mm_30mm_DICT_5X5_100_A4.pdf) matches the command below (A4 landscape, print page 1 at 100 %).
 
 ```sh
 vislam charuco runs/charuco/cam0/data runs/charuco-intrinsics.json \
@@ -24,7 +24,7 @@ Review the per-view RMS and aim for less than 0.5 px overall. The result is an i
 
    Use the per-axis estimates to populate `imu.yaml`. Use a representative or conservative axis value and document any inflation for device temperature variability. [Kalibr IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model)
 
-2. Record 60–90 seconds of an AprilGrid, exciting all axes and keeping the pattern visible. Use the measured board dimensions in the target file, starting from [aprilgrid.yaml](aprilgrid.yaml). Export the unshifted camera and IMU files and create a ROS 1 calibration bag in your Kalibr environment.
+2. Record 60–90 seconds of an AprilGrid, exciting all axes and keeping the pattern visible. Use the measured board dimensions in the target file, starting from [aprilgrid.yaml](aprilgrid.yaml). [The printable AprilGrid](IE415_AprilGrid_6x6_35mm_t36h11_A3.pdf) matches it and needs A3 at 100 %. Export the unshifted camera and IMU files and create a ROS 1 calibration bag in your Kalibr environment.
 
    ```sh
    vislam kalibr-export runs/aprilgrid runs/kalibr-input
