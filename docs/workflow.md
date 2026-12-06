@@ -1,12 +1,12 @@
 # Recording and replay workflow
 
-## Three-person handoff
+## Verification sequence
 
-Use the [team integration guide](team-guide.md) for source ownership and sequential PRs. Shivam Thanki owns acquisition and data contracts, Aryan owns estimation and evaluation, and Vishwam owns the dashboard and integration. All three contribute to surveying and physical experiments. Agree on a layout ID, room axes, marker IDs and checkpoint IDs before recording.
+Agree on a layout ID, room axes, marker IDs and checkpoint IDs before collecting data.
 
-1. **Software check.** Reproduce 346 frames, eight landmarks, two loop closures, and all four estimators on the synthetic fixture.
-2. **First physical loop.** Owners 1 and 3 collect one calibrated recording with surveyed anchors and timed checkpoints. Owner 2 replays E0 and E1 on that recording and records any coverage gaps.
-3. **Review handoff.** Vishwam repeats replay from the supplied source and exports the report and CSV. Label synthetic results and physical results with their recording and input files.
+1. **Software check.** Reproduce 346 frames, eight landmarks, two loop closures and all four estimators on the synthetic fixture. Run the result checker and regression tests.
+2. **First physical loop.** Collect a calibrated recording with surveyed anchors and timed checkpoints. Run OpenVINS, process the applicable estimators and record tracking gaps.
+3. **Independent replay.** Repeat processing from the saved recording and configuration. Export the report and CSV files. Label each result with its recording, calibration, room layout and software commit.
 
 ## Native Python
 

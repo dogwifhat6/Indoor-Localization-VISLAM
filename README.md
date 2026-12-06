@@ -1,21 +1,18 @@
-# Scooty Diva trajectory
+# Indoor Localization with Visual–Inertial SLAM
 
-A phone records camera and IMU data. A laptop estimates the trajectory, maps ArUco landmarks, and displays the results in a browser. This checkpoint is verified with synthetic data. Calibrated phone and measured-room experiments are pending.
+This project records camera and inertial data on an Android phone, estimates the phone's path on a laptop, maps printed ArUco markers, and displays trajectories and errors in a browser. A reproducible synthetic room loop exercises the complete processing pipeline. Physical accuracy still needs to be measured with a calibrated phone and surveyed room.
 
-See [team integration](docs/team-guide.md), [current progress](PROJECT_PROGRESS.md), [recording and replay](docs/workflow.md), and [deployment](docs/deployment.md).
+## Quick start
 
-## Run locally
-
-Start Docker Desktop. From the completed repository after all three patches have merged, run the following commands.
+Install Docker Desktop, start its engine, and run these commands from the repository root:
 
 ```sh
 docker compose up --build --wait dashboard
-docker compose ps dashboard
 ```
 
-Open [the local dashboard](http://127.0.0.1:8080/) and select **Run synthetic demo**. Upload a recording through **Recordings**. Stop the service with `docker compose down`. On macOS, if Docker is missing from the terminal path, run `export PATH="$HOME/.docker/bin:$PATH"` first.
+Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/) and select **Run synthetic demo**. Stop the service with `docker compose down`. On macOS, if the Docker command is not on your path, add `$HOME/.docker/bin` to `PATH`.
 
-## Verify
+## Verify the synthetic demo
 
 ```sh
 docker compose run --rm --entrypoint python dashboard -m unittest discover -s tests -v
@@ -23,29 +20,38 @@ docker compose run --rm dashboard demo /data/check-01
 docker compose run --rm --entrypoint python dashboard scripts/check_result.py /data/check-01/result/results.json
 ```
 
-Choose a new output folder for each replay. The seeded loop contains 346 frames, eight landmarks and two loop closures. The HTML report and CSV are saved under `runs/dashboard/check-01/`. The [verification record](docs/verification.md) lists checks performed for this package.
+Use a new name instead of `check-01` when repeating the demo. The files appear in `runs/dashboard/check-01/`: `dashboard.html` is the offline report, and `result/` contains trajectories, map, metrics and observations. The seeded run has 346 frames, eight markers and two loop closures. Its known reference trajectory makes algorithm comparisons possible; these synthetic errors do **not** establish phone or room accuracy. See the [verification record](docs/verification.md) for the latest executed checks.
 
 ## Process a phone recording
 
-Upload a ZIP with `cam0/data.csv`, camera images and `imu0/data.csv`. Supply the phone's calibration. E0 and E1 also require an OpenVINS body trajectory in `odom.tum`. A measured `room.json` supports anchored mapping and checkpoint evaluation. Select the estimators and start processing. A saved map can be loaded for a subsequent walk.
+1. Print and measure the [marker sheet](markers/IE415_ArUco_Markers_DICT_4X4_50_18cm.pdf). Mount the markers flat and survey their positions in one room coordinate system.
+2. Calibrate the phone camera and IMU using the [calibration guide](calib/README.md). Record a walk with the [Android recorder](android-recorder/) and export its ZIP.
+3. Start the dashboard, upload the ZIP under **Recordings**, and supply the matching `calibration.json` and surveyed `room.json`. E0 and E1 also require an OpenVINS body trajectory in `odom.tum`; the [replay guide](docs/workflow.md#run-real-openvins-odometry) explains how to produce it.
+4. Process the recording, inspect tracking coverage and marker detections, then compare estimated positions with measured checkpoints. Save the report, CSV files, layout measurements and raw recording together.
 
-| Estimator | Method |
+The recorder captures images and IMU samples; marker detection and localization happen during laptop replay. The [recording and replay guide](docs/workflow.md) specifies file formats, coordinate frames, estimators and commands. The [deployment guide](docs/deployment.md) covers Android builds and LAN upload.
+
+## Estimators
+
+| ID | Method |
 | --- | --- |
-| E0 | Imported OpenVINS visual–inertial odometry. The one-click fixture uses deliberately injected drift. |
-| E1 | Relative odometry and ArUco corner factors in a GTSAM graph. |
-| E2 | IMU preintegration and ArUco corner factors. |
-| M | Marker-only pose estimation against known landmarks. |
+| E0 | Imported OpenVINS visual–inertial odometry baseline |
+| E1 | E0 relative motion plus ArUco corner observations in a GTSAM factor graph |
+| E2 | IMU preintegration plus ArUco corner observations in a GTSAM factor graph |
+| M | Marker-only pose estimates from known landmarks on visible frames |
 
-## Source layout
+E1 and E2 use marker observations to constrain drift. M has gaps when no usable marker is visible. For the demo, E0 includes deliberately injected drift. Real-room comparisons require a measured reference and must report tracking coverage as well as error.
 
-| Location | Responsibility |
+## Repository layout
+
+| Path | Contents |
 | --- | --- |
-| `android-recorder/`, `calib/` | Phone capture and calibration workflow |
-| `vislam/dataset.py`, `geometry.py`, `synthetic.py` | Data contracts, coordinate transforms and reproducible inputs |
-| `vislam/markers.py`, `graph.py`, `pipeline.py`, `evaluation.py` | Estimation, map construction and quantitative evaluation |
-| `baselines/openvins/` | Replay integration with upstream OpenVINS |
-| `vislam/server.py`, `vislam/web/` | Upload API, jobs, dashboard and offline report interface |
-| `tests/`, `scripts/` | Regression checks and synthetic result verification |
-| `docs/issues/`, `docs/pull-requests/` | Twelve issue briefs and three PR descriptions |
+| `android-recorder/` | Android camera and IMU recorder |
+| `calib/`, `markers/` | Calibration instructions and printable targets |
+| `vislam/` | Dataset handling, geometry, estimators, evaluation and web service |
+| `baselines/openvins/` | OpenVINS replay integration |
+| `examples/` | Example inputs and simulated metrics |
+| `tests/`, `scripts/` | Regression tests and result checker |
+| `docs/` | Recording, deployment and verification guides |
 
-OpenCV, OpenVINS, GTSAM and Plotly provide the underlying vision, odometry, optimization and plotting routines. Project-specific code supplies capture, data handling, graph integration, the processing workflow and the interface. See [technical details and references](docs/workflow.md).
+Current implementation and remaining physical work are summarized in [project status](PROJECT_PROGRESS.md). OpenCV, OpenVINS, GTSAM and Plotly provide the underlying computer vision, odometry, optimization and plotting routines; the [technical guide](docs/workflow.md#references) links their sources.
