@@ -1,0 +1,87 @@
+name: Recorder release
+
+# Push a tag named recorder-vX.Y.Z to publish a GitHub release with the recorder APK.
+# Every release is signed with the same key (repository secret RECORDER_KEYSTORE_B64),
+# so phones can install a new release over the previous one.
+
+on:
+  push:
+    tags: ['recorder-v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      # SHA-256 of the certificate that signed recorder-v0.1.0. Changing it forces testers to uninstall.
+      SIGNING_CERT_SHA256: ca9b0e8906aaddcb147d6e012c5821b4312c831d656c6e16a0ca49db76e29657
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Check tag matches versionName
+        run: |
+          tag_version="${GITHUB_REF_NAME#recorder-v}"
+          app_version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android-recorder/app/build.gradle.kts)
+          if [ "$tag_version" != "$app_version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $app_version in android-recorder/app/build.gradle.kts"
+            exit 1
+          fi
+
+      - name: Restore signing key
+        env:
+          RECORDER_KEYSTORE_B64: ${{ secrets.RECORDER_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$RECORDER_KEYSTORE_B64" ]; then
+            echo "::error::Repository secret RECORDER_KEYSTORE_B64 is not set"
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$RECORDER_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install required SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;34.0.0'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        working-directory: android-recorder
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify signature
+        run: |
+          apk=android-recorder/app/build/outputs/apk/debug/app-debug.apk
+          certs=$("$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs "$apk")
+          echo "$certs"
+          if ! grep -q "certificate SHA-256 digest: $SIGNING_CERT_SHA256" <<<"$certs"; then
+            echo "::error::APK is not signed with the release key"
+            exit 1
+          fi
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#recorder-v}"
+          apk="vislam-recorder-$version.apk"
+          cp android-recorder/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          cat > notes.md <<EOF
+          Debug-signed APK. On the phone: download, allow installs from the browser, open. Android 9+.
+
+          Built from $GITHUB_SHA. SHA-256: \`$sha\`
+          EOF
+          gh release create "$GITHUB_REF_NAME" "$apk" --title "VISLAM Recorder $version" --notes-file notes.md --verify-tag
