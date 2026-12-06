@@ -109,3 +109,15 @@ python results/plot_results.py
 
 - [Technical references](docs/workflow.md#references): OpenVINS, GTSAM, OpenCV and Android timestamp conventions.
 - [CAS_Project](https://github.com/AyushDonga-202401052/CAS_Project): related course implementation used as a reference for the overview and experiment-folder organisation. Its iPhone/LiDAR hardware, estimators, evaluation reference and result values are separate from this project.
+
+## Run recordings
+
+The phone recordings of all five runs are in the [CAS Localization Videos folder](https://drive.google.com/drive/folders/1Wuv4snhIpjJkH0X-JYGJc3qUXeA9KNYm) on Google Drive, one ZIP per experiment:
+
+| Experiment | Recording |
+| :-- | :-- |
+| 1. Simple path | `simple path .zip` |
+| 2. Marker-loss path | `Marker-Loss-Path.zip` |
+| 3. Closed-loop path | `Closed-Path Loop.zip` |
+| 4. Repeat run | `Repeat-Run.zip` |
+| 5. Difficult | `Difficult-Run.zip` |
