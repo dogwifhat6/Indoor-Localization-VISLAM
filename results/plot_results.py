@@ -52,7 +52,7 @@ def draw(ax, records, metric, title, unit, upper=None):
 def save(fig, name, axes):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='upper right', ncol=4, frameon=False, bbox_to_anchor=(0.98, 0.99))
-    fig.text(0.065, 0.025, 'Source: team-reported experiment summary. Missing results are left blank.',
+    fig.text(0.065, 0.025, 'Source: team-reported experiment summary. Values retain the supplied precision.',
              fontsize=9, color='#526277')
     fig.subplots_adjust(left=0.075, right=0.98, top=0.84, bottom=0.16, hspace=0.60)
     target = ROOT / 'figures'
@@ -79,6 +79,11 @@ def main():
     draw(axes[0], records, 'checkpoint_rmse_m', 'Reported checkpoint accuracy', 'Checkpoint RMSE (m)')
     draw(axes[1], records, 'endpoint_drift_m', 'Reported endpoint drift', 'Endpoint drift (m)')
     save(fig, 'checkpoint_and_drift', axes)
+    fig, axes = plt.subplots(3, 1, figsize=(12, 12))
+    draw(axes[0], records, 'loop_closure_error_m', 'Reported loop-closure error', 'Position error (m)')
+    draw(axes[1], records, 'relocalization_position_error_m', 'Reported relocalisation position error', 'Position error (m)')
+    draw(axes[2], records, 'relocalization_time_s', 'Reported relocalisation time', 'Time (s)')
+    save(fig, 'loop_and_relocalization', axes)
 
 
 if __name__ == '__main__':

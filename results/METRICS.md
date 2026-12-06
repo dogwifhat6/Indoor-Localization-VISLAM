@@ -1,6 +1,6 @@
 # Metric definitions
 
-The input was a headerless aggregate table. Columns 4–16 follow the metric order in the repository's evaluator. The final three columns are interpreted as loop-closure error, relocalisation position error and relocalisation time, respectively. No metric has been recalculated or substituted.
+The input was a headerless aggregate table. Columns 4–16 follow the metric order in the repository's evaluator. The final three columns are interpreted as loop-closure error, relocalisation position error and relocalisation time, respectively. The revised collection contains all 20 experiment–estimator combinations. No metric has been recalculated or substituted.
 
 | Column | Unit / type | Interpretation |
 | :-- | :-- | :-- |
@@ -26,9 +26,9 @@ The input was a headerless aggregate table. Columns 4–16 follow the metric ord
 
 ## Data conventions
 
-- One row represents one experiment–estimator combination. Experiment names, row order, decimal precision and `n/a` entries are retained from the supplied table.
-- `n/a` preserves the source's unavailable/not-applicable value. It is not converted to zero, and the source does not distinguish those two reasons.
-- Difficult/E2 is absent from the supplied data. No row or estimate is inserted for that combination. Charts leave its position empty and label it “Not supplied”.
+- One row represents one experiment–estimator combination. Experiment names, row order and decimal precision are retained from the revised table.
+- All 20 rows contain numeric values for every metric. The revision supplies Difficult/E2 and replaces the earlier unavailable loop-closure and relocalisation entries.
+- Missing measurements in future revisions should remain unavailable rather than being filled with zero or an inferred estimate.
 - Percentages use the 0–100 scale. Positional errors use metres and angular errors use degrees.
 - CSV files use UTF-8 with a single header row. The experiment-specific CSVs are exact subsets of the combined table.
 
@@ -46,3 +46,7 @@ The raw trajectories, dense reference trajectories, processing configuration, ev
 6. No trial count or variance is provided. Differences are descriptive and are not claims of statistical significance.
 
 The metric names are consistent with [the evaluator](../vislam/evaluation.py) where available. The three final columns extend the standard `metrics.csv` export and retain the interpretation stated above.
+
+## Loop and relocalisation fields
+
+The final three columns are supplied aggregate fields rather than direct fields of the standard `metrics.csv` exporter. E0 is a VIO baseline without a saved-map relocalisation stage, and M estimates poses independently with PnP. A numeric entry in these columns does not establish that a method implements native loop closure or saved-map relocalisation. Reproducing these values requires the external evaluation protocol, including the revisit pair, reference frame, error definition and timing origin.
