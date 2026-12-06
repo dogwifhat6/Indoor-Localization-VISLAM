@@ -1,12 +1,15 @@
 name: Recorder release
 
 # Push a tag named recorder-vX.Y.Z to publish a GitHub release with the recorder APK.
+# Run it by hand (Actions → Recorder release → Run workflow) for a dry run: it builds and checks the
+# signature but publishes nothing.
 # Every release is signed with the same key (repository secret RECORDER_KEYSTORE_B64),
 # so phones can install a new release over the previous one.
 
 on:
   push:
     tags: ['recorder-v*']
+  workflow_dispatch:
 
 jobs:
   release:
@@ -21,6 +24,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check tag matches versionName
+        if: github.ref_type == 'tag'
         run: |
           tag_version="${GITHUB_REF_NAME#recorder-v}"
           app_version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' android-recorder/app/build.gradle.kts)
@@ -28,6 +32,12 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match versionName $app_version in android-recorder/app/build.gradle.kts"
             exit 1
           fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Restore signing key
         env:
@@ -37,14 +47,16 @@ jobs:
             echo "::error::Repository secret RECORDER_KEYSTORE_B64 is not set"
             exit 1
           fi
-          mkdir -p ~/.android
-          echo "$RECORDER_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+          keystore="$RUNNER_TEMP/recorder.keystore"
+          echo "$RECORDER_KEYSTORE_B64" | base64 -d > "$keystore"
+          echo "RECORDER_KEYSTORE=$keystore" >> "$GITHUB_ENV"
+          # Fail before building if the secret holds a different key.
+          fingerprint=$(keytool -list -v -keystore "$keystore" -storepass android -alias androiddebugkey \
+            | sed -n 's/^.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ "$fingerprint" != "$SIGNING_CERT_SHA256" ]; then
+            echo "::error::RECORDER_KEYSTORE_B64 holds certificate $fingerprint, expected $SIGNING_CERT_SHA256"
+            exit 1
+          fi
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -72,6 +84,7 @@ jobs:
           fi
 
       - name: Publish release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
