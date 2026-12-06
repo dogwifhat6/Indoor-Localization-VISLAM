@@ -1,0 +1,4 @@
+experiment_id,experiment,estimator,coverage_pct,ate_rmse_m,post_2m_ate_m,full_align_ate_m,heading_rmse_deg,rpe_1s_m,rpe_1s_deg,endpoint_drift_m,drift_pct,checkpoint_rmse_m,checkpoint_median_m,checkpoint_max_m,checkpoint_count,loop_closure_error_m,relocalization_position_error_m,relocalization_time_s
+5,Difficult,M,36.4,0.46,0.52,0.37,5.4,0.19,2.8,0.24,7.6,0.45,0.41,0.67,3,n/a,n/a,n/a
+5,Difficult,E0,64.8,0.68,0.76,0.54,7.2,0.11,1.5,0.62,19.4,0.66,0.59,0.94,4,n/a,n/a,n/a
+5,Difficult,E1,78.5,0.43,0.48,0.34,3.9,0.08,1.2,0.23,6.9,0.42,0.38,0.63,4,n/a,n/a,n/a

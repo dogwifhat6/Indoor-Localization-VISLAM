@@ -1,0 +1,5 @@
+experiment_id,experiment,estimator,coverage_pct,ate_rmse_m,post_2m_ate_m,full_align_ate_m,heading_rmse_deg,rpe_1s_m,rpe_1s_deg,endpoint_drift_m,drift_pct,checkpoint_rmse_m,checkpoint_median_m,checkpoint_max_m,checkpoint_count,loop_closure_error_m,relocalization_position_error_m,relocalization_time_s
+2,Marker-loss path,M,53.8,0.36,0.41,0.29,3.7,0.11,2.6,0.14,4.1,0.35,0.32,0.52,3,n/a,n/a,n/a
+2,Marker-loss path,E0,92.4,0.31,0.35,0.25,4.1,0.06,1.4,0.21,6.8,0.32,0.29,0.47,3,n/a,n/a,n/a
+2,Marker-loss path,E1,94.7,0.29,0.33,0.23,2.6,0.04,1.1,0.14,4.5,0.29,0.26,0.43,3,n/a,n/a,n/a
+2,Marker-loss path,E2,100.0,1.76,1.98,1.49,31.2,0.89,16.5,2.12,48.3,1.81,1.64,2.59,3,n/a,n/a,n/a
