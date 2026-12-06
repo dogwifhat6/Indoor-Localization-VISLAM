@@ -4,7 +4,7 @@
 
 An Android–laptop workflow for indoor localisation with camera images, inertial measurements and printed ArUco landmarks. The Android app records data and checkpoint taps. Offline processing estimates the phone trajectory, builds or reuses a landmark map, and presents tracking coverage and evaluation metrics in a browser.
 
-[Experiment results](results/README.md) · [Recording and replay](docs/workflow.md) · [Calibration](calib/README.md) · [Android setup](docs/deployment.md)
+[Experiment results](results/README.md) · [Run recordings (Google Drive)](https://drive.google.com/drive/folders/1Wuv4snhIpjJkH0X-JYGJc3qUXeA9KNYm) · [Recording and replay](docs/workflow.md) · [Calibration](calib/README.md) · [Android setup](docs/deployment.md)
 
 ## Results at a glance
 
@@ -32,6 +32,18 @@ The [complete results collection](results/README.md) contains **20 rows and 19 c
 - **Coverage and accuracy measure different things:** E2 produces a pose for every frame in the supplied summaries, while its positional errors remain larger. Both measures are included in the comparison.
 
 These comparisons describe the supplied aggregate values. Repeated-trial counts and uncertainty estimates are not provided.
+
+### Run recordings
+
+The phone recordings of all five runs are in the [CAS Localization Videos folder](https://drive.google.com/drive/folders/1Wuv4snhIpjJkH0X-JYGJc3qUXeA9KNYm) on Google Drive, one ZIP per experiment:
+
+| Experiment | Recording |
+| :-- | :-- |
+| 1. Simple path | `simple path .zip` |
+| 2. Marker-loss path | `Marker-Loss-Path.zip` |
+| 3. Closed-loop path | `Closed-Path Loop.zip` |
+| 4. Repeat run | `Repeat-Run.zip` |
+| 5. Difficult | `Difficult-Run.zip` |
 
 ## System
 
