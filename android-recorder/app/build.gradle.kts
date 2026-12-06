@@ -13,6 +13,13 @@ android {
         versionCode = 2
         versionName = "0.2.0"
     }
+    signingConfigs {
+        getByName("debug") {
+            // CI release builds point this at the shared release keystore so every published APK has the
+            // same signature (see .github/workflows/recorder-release.yml). Local builds keep ~/.android.
+            System.getenv("RECORDER_KEYSTORE")?.let { storeFile = file(it) }
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

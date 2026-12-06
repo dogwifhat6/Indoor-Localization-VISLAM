@@ -35,7 +35,9 @@ Phones install the recorder from the repository's [Releases](https://github.com/
 
 The `Recorder release` workflow checks that the tag matches `versionName`, builds the APK, checks it is signed with the release key, and publishes `vislam-recorder-0.2.0.apk` with its SHA-256. Follow it under **Actions**. On the phone, open the new APK link and install it over the old version.
 
-Every release is signed with one key, stored as the repository secret `RECORDER_KEYSTORE_B64`. A build signed with any other key cannot update an installed recorder: the old app must be uninstalled first, which deletes recordings kept on the phone. Do not replace that secret.
+To check the workflow without publishing, run **Actions → Recorder release → Run workflow**: it builds and checks the signature only.
+
+Every release is signed with one key, stored as the repository secret `RECORDER_KEYSTORE_B64`. The workflow passes it to Gradle through `RECORDER_KEYSTORE`, and stops before building if the secret holds a different key. A build signed with any other key cannot update an installed recorder: the old app must be uninstalled first, which deletes recordings kept on the phone. Do not replace that secret.
 
 ## Offline report
 
