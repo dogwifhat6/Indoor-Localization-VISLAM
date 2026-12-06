@@ -21,10 +21,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
+import android.util.Range
 import android.util.Size
 import android.view.Surface
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -32,6 +34,15 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
+/**
+ * The rear camera used for recording.
+ *
+ * The preferred camera is Camera2 FULL or LEVEL_3 with a REALTIME timestamp source: its frame timestamps share
+ * the IMU clock and it accepts manual exposure and focus. Many phones report LIMITED or an UNKNOWN timestamp
+ * source instead. Those cameras are still used, ranked below the preferred ones: [Recorder] converts UNKNOWN
+ * timestamps to the IMU clock and uses auto exposure when manual sensor control is missing. meta.json records
+ * which of these applied.
+ */
 data class RecordingCamera(
     val id: String,
     val size: Size,
@@ -40,32 +51,87 @@ data class RecordingCamera(
     val iso: Int,
     val focusDiopters: Float,
     val level: Int,
+    val realtimeClock: Boolean,
+    val manualSensor: Boolean,
+    val afOff: Boolean,
+    val fpsRange: Range<Int>?,
 ) {
-    val requestedFps get() = 1e9 / frameDurationNs
+    val requestedFps get() = if (manualSensor || fpsRange == null) 1e9 / frameDurationNs else fpsRange.upper.toDouble()
+    val levelName get() = levelName(level)
+    val preferred get() = realtimeClock && manualSensor &&
+        (level == CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_FULL ||
+            level == CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_3)
+
+    /** One line for the on-screen device summary. */
+    val summary get() = String.format(Locale.US, "Camera %s   ·   %d × %d   ·   %s   ·   %s clock   ·   %s exposure",
+        id, size.width, size.height, levelName, if (realtimeClock) "REALTIME" else "converted", if (manualSensor) "manual" else "auto")
 
     companion object {
-        fun find(manager: CameraManager): RecordingCamera {
-            val cameras = manager.cameraIdList.mapNotNull { id ->
-                val c = manager.getCameraCharacteristics(id)
-                val level = c.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
-                if (c.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_BACK
-                    || c.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) !=
-                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
-                    || (level != CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_FULL
-                        && level != CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_3)) return@mapNotNull null
-                val map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return@mapNotNull null
-                val exposure = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE) ?: return@mapNotNull null
-                val iso = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE) ?: return@mapNotNull null
-                val sizes = map.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
-                    .filter { it.width >= 640 && it.height >= 360 && it.width <= 1280 && it.height <= 960 }
-                val size = sizes.minByOrNull { abs(it.width - 1280) + abs(it.height - 720) } ?: return@mapNotNull null
-                val minDuration = map.getOutputMinFrameDuration(ImageFormat.YUV_420_888, size)
-                val minFocus = c.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
-                RecordingCamera(id, size, exposure.clamp(8_000_000), maxOf(33_333_333, minDuration),
-                    iso.clamp(650), 0.5f.coerceAtMost(minFocus), level)
+        fun levelName(level: Int?) = when (level) {
+            CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY -> "LEGACY"
+            CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED -> "LIMITED"
+            CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_FULL -> "FULL"
+            CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_3 -> "LEVEL_3"
+            CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_EXTERNAL -> "EXTERNAL"
+            else -> "level $level"
+        }
+
+        private fun rank(c: RecordingCamera) = listOf(
+            c.realtimeClock, c.manualSensor,
+            c.level == CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_FULL ||
+                c.level == CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_3,
+            c.level != CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY,
+        ).count { it }
+
+        /** The usable rear camera, or null with the reason for every camera in [report]. */
+        private fun inspect(manager: CameraManager, id: String, report: MutableList<String>): RecordingCamera? {
+            val c = manager.getCameraCharacteristics(id)
+            val level = c.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
+            val facing = when (c.get(CameraCharacteristics.LENS_FACING)) {
+                CameraCharacteristics.LENS_FACING_BACK -> "rear"
+                CameraCharacteristics.LENS_FACING_FRONT -> "front"
+                else -> "external"
             }
-            return cameras.firstOrNull()
-                ?: error("This device has no supported rear Camera2 FULL or LEVEL_3 camera with a REALTIME clock.")
+            val realtime = c.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+                CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+            val caps = c.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)?.toSet().orEmpty()
+            val manual = CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR in caps
+            val line = "Camera $id: $facing, ${levelName(level)}, ${if (realtime) "REALTIME" else "UNKNOWN"} clock, " +
+                "${if (manual) "manual" else "no manual"} sensor"
+            fun reject(reason: String): RecordingCamera? { report.add("$line — not used: $reason"); return null }
+            if (facing != "rear") return reject("not a rear camera")
+            val map = c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP) ?: return reject("no stream map")
+            val sizes = map.getOutputSizes(ImageFormat.YUV_420_888).orEmpty()
+                .filter { it.width >= 640 && it.height >= 360 && it.width <= 1280 && it.height <= 960 }
+            val size = sizes.minByOrNull { abs(it.width - 1280) + abs(it.height - 720) }
+                ?: return reject("no YUV size between 640 × 360 and 1280 × 960")
+            val exposure = c.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            val iso = c.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            val useManual = manual && exposure != null && iso != null
+            val minDuration = map.getOutputMinFrameDuration(ImageFormat.YUV_420_888, size)
+            val minFocus = c.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE) ?: 0f
+            val afModes = c.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)?.toSet().orEmpty()
+            // Without manual frame duration, ask auto exposure for a steady 30 fps (or the closest fixed range).
+            val fps = c.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES).orEmpty()
+                .filter { it.upper <= 30 }
+                .maxWithOrNull(compareBy<Range<Int>> { it.upper }.thenBy { it.lower })
+            report.add("$line — usable")
+            return RecordingCamera(id, size, exposure?.clamp(8_000_000) ?: 8_000_000, maxOf(33_333_333, minDuration),
+                iso?.clamp(650) ?: 0, 0.5f.coerceAtMost(minFocus), level ?: -1, realtime, useManual,
+                CaptureRequest.CONTROL_AF_MODE_OFF in afModes && minFocus > 0f, fps)
+        }
+
+        /** Every camera with the reason it is or isn't used. */
+        fun report(manager: CameraManager): List<String> = mutableListOf<String>().also { report ->
+            manager.cameraIdList.forEach { id -> runCatching { inspect(manager, id, report) }
+                .onFailure { report.add("Camera $id: ${it.message}") } }
+        }
+
+        fun find(manager: CameraManager): RecordingCamera {
+            val report = mutableListOf<String>()
+            val cameras = manager.cameraIdList.mapNotNull { id -> runCatching { inspect(manager, id, report) }.getOrNull() }
+            return cameras.maxByOrNull(::rank)
+                ?: error("No usable rear camera.\n" + report.joinToString("\n"))
         }
     }
 }
@@ -103,6 +169,8 @@ class Recorder(
     @Volatile private var lastGyro = 0L
     @Volatile private var measuredExposure = settings.exposureNs
     @Volatile private var measuredFocus = settings.focusDiopters
+    @Volatile private var clockOffsetNs: Long? = null
+    @Volatile private var clockConversion = "none"
     private var reader: ImageReader? = null
     private var camera: CameraDevice? = null
     private var session: CameraCaptureSession? = null
@@ -154,13 +222,27 @@ class Recorder(
                         val request = device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                             addTarget(preview)
                             addTarget(image)
-                            set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_OFF)
-                            set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
-                            set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
-                            set(CaptureRequest.LENS_FOCUS_DISTANCE, settings.focusDiopters)
-                            set(CaptureRequest.SENSOR_EXPOSURE_TIME, settings.exposureNs)
-                            set(CaptureRequest.SENSOR_SENSITIVITY, settings.iso)
-                            set(CaptureRequest.SENSOR_FRAME_DURATION, settings.frameDurationNs)
+                            if (settings.manualSensor) {
+                                set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_OFF)
+                                set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                                set(CaptureRequest.LENS_FOCUS_DISTANCE, settings.focusDiopters)
+                                set(CaptureRequest.SENSOR_EXPOSURE_TIME, settings.exposureNs)
+                                set(CaptureRequest.SENSOR_SENSITIVITY, settings.iso)
+                                set(CaptureRequest.SENSOR_FRAME_DURATION, settings.frameDurationNs)
+                            } else {
+                                // No manual sensor control: auto exposure at a fixed frame rate, focus held fixed
+                                // where the lens allows it (calibration assumes one focus distance).
+                                set(CaptureRequest.CONTROL_MODE, CaptureRequest.CONTROL_MODE_AUTO)
+                                set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                                settings.fpsRange?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
+                                if (settings.afOff) {
+                                    set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_OFF)
+                                    set(CaptureRequest.LENS_FOCUS_DISTANCE, settings.focusDiopters)
+                                } else {
+                                    set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
+                                }
+                            }
                             set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
                                 CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF)
                             set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
@@ -189,7 +271,7 @@ class Recorder(
                     dropped.incrementAndGet()
                     return
                 }
-                val stamp = image.timestamp
+                val stamp = image.timestamp + clockOffset(image.timestamp)
                 val w = image.width
                 val h = image.height
                 // Image timestamps are the capture's SENSOR_TIMESTAMP. Preserve sensor pixel orientation.
@@ -220,6 +302,29 @@ class Recorder(
                 }
             }
         } catch (error: Exception) { if (!stopping.get()) stop(error.message ?: "Could not read camera frame") }
+    }
+
+    /**
+     * Offset that moves camera timestamps onto the IMU clock (elapsedRealtimeNanos), fixed at the first frame.
+     *
+     * REALTIME cameras need none. An UNKNOWN source is usually CLOCK_MONOTONIC (System.nanoTime), which differs
+     * from elapsedRealtime only by time spent asleep, so the offset between the two clocks is exact. If the
+     * timestamp matches neither clock, the offset is estimated from the frame's arrival time; that estimate
+     * includes readout latency (tens of ms) and must be refined by camera–IMU calibration.
+     */
+    private fun clockOffset(sensorTime: Long): Long {
+        clockOffsetNs?.let { return it }
+        if (settings.realtimeClock) return 0L.also { clockOffsetNs = it; clockConversion = "none" }
+        val realtime = SystemClock.elapsedRealtimeNanos()
+        val monotonic = System.nanoTime()
+        val (offset, conversion) = when {
+            abs(sensorTime - realtime) < 500_000_000L -> 0L to "none (timestamps already match elapsedRealtime)"
+            abs(sensorTime - monotonic) < 500_000_000L -> (realtime - monotonic) to "monotonic clock to elapsedRealtime"
+            else -> (realtime - sensorTime) to "estimated from frame arrival time"
+        }
+        clockConversion = conversion
+        clockOffsetNs = offset
+        return offset
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -306,9 +411,20 @@ class Recorder(
             out.write("#timestamp [ns],checkpoint_id\n")
             events.forEach { (t, id) -> out.write("$t,$id\n") }
         }
+        // Only an exact clock conversion counts as a shared clock; an arrival-time estimate makes the
+        // laptop warn that camera and IMU timestamps are not on one clock.
+        val sharedClock = settings.realtimeClock || !clockConversion.startsWith("estimated")
         val meta = JSONObject().put("name", name).put("layout_id", layout).put("device", Build.MODEL)
+            .put("android_sdk", Build.VERSION.SDK_INT)
             .put("camera_id", settings.id).put("camera_hardware_level", settings.level)
-            .put("timestamp_source", "REALTIME").put("synthetic", false)
+            .put("camera_hardware_level_name", settings.levelName)
+            .put("timestamp_source", if (sharedClock) "REALTIME" else "UNKNOWN (arrival-time estimate)")
+            .put("camera_timestamp_source", if (settings.realtimeClock) "REALTIME" else "UNKNOWN")
+            .put("camera_timestamp_conversion", clockConversion)
+            .put("camera_clock_offset_ns", clockOffsetNs ?: 0L)
+            .put("exposure_mode", if (settings.manualSensor) "manual" else "auto")
+            .put("focus_mode", if (settings.manualSensor || settings.afOff) "fixed" else "continuous autofocus")
+            .put("synthetic", false)
             .put("width", settings.size.width).put("height", settings.size.height)
             .put("fps", settings.requestedFps).put("observed_fps", rate(cameraTimes.size, firstFrame, lastFrame))
             .put("imu_hz", 200).put("observed_imu_hz", rate(written, first, last))

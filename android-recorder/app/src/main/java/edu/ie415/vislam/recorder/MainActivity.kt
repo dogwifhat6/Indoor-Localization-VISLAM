@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +15,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.Surface
 import android.view.TextureView
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -135,6 +137,15 @@ class MainActivity : Activity() {
         controls.addView(message)
         val scroll = ScrollView(this).apply { addView(controls) }
         row.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
+        // Android 15 draws apps edge to edge when they target API 35: keep the controls clear of the
+        // status bar, navigation bar and display cutout.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            row.setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(dp(16) + bars.left, dp(10) + bars.top, dp(16) + bars.right, dp(10) + bars.bottom)
+                insets
+            }
+        }
         setContentView(row)
         updateRuns()
         ui.post(refresh)
@@ -144,9 +155,13 @@ class MainActivity : Activity() {
     private fun describeDevice(): String = try {
         val candidate = RecordingCamera.find(manager)
         val storage = root.usableSpace / (1024.0 * 1024 * 1024)
-        String.format(Locale.US, "Camera %s   ·   %d × %d   ·   REALTIME\n%.1f GB free",
-            candidate.id, candidate.size.width, candidate.size.height, storage)
-    } catch (error: Exception) { error.message ?: "Camera capabilities unavailable" }
+        val note = if (candidate.preferred) "" else
+            "\nThis phone lacks a FULL camera with a shared clock. Recording works; meta.json notes the fallback."
+        String.format(Locale.US, "%s\n%.1f GB free%s", candidate.summary, storage, note)
+    } catch (error: Exception) {
+        error.message ?: runCatching { RecordingCamera.report(manager).joinToString("\n") }
+            .getOrDefault("Camera capabilities unavailable")
+    }
 
     private fun toggleRecording() {
         if (recorder != null) {
