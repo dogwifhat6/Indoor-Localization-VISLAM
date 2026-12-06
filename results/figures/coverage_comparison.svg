@@ -286,6 +286,14 @@ L 637.526093 84.156632
 z
 " clip-path="url(#pc0e016946b)" style="fill: url(#hc11ae98ed0); stroke: #ffffff; stroke-width: 0.5; stroke-linejoin: miter"/>
    </g>
+   <g id="patch_22">
+    <path d="M 789.060977 290.304
+L 814.973442 290.304
+L 814.973442 84.156632
+L 789.060977 84.156632
+z
+" clip-path="url(#pc0e016946b)" style="fill: url(#hc11ae98ed0); stroke: #ffffff; stroke-width: 0.5; stroke-linejoin: miter"/>
+   </g>
    <g id="text_13">
     <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #27384a" x="109.502791" y="133.342653" transform="rotate(-0 109.502791 133.342653)">74.2</text>
    </g>
@@ -344,17 +352,17 @@ z
     <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #27384a" x="650.482326" y="80.156632" transform="rotate(-0 650.482326 80.156632)">100.0</text>
    </g>
    <g id="text_32">
-    <text style="font-size: 8px; font-family: 'DejaVu Sans'; fill: #475569" transform="translate(804.095647 284.4288) rotate(-90)">Not supplied</text>
+    <text style="font-size: 8.3px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #27384a" x="802.017209" y="80.156632" transform="rotate(-0 802.017209 80.156632)">100.0</text>
    </g>
    <g id="text_33">
     <text style="font-weight: 700; font-size: 13px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #233b50" x="64.8" y="40.296" transform="rotate(-0 64.8 40.296)">Reported tracking coverage</text>
    </g>
   </g>
   <g id="text_34">
-   <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #526277" x="56.16" y="336.96" transform="rotate(-0 56.16 336.96)">Source: team-reported experiment summary. Missing results are left blank.</text>
+   <text style="font-size: 9px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #526277" x="56.16" y="336.96" transform="rotate(-0 56.16 336.96)">Source: team-reported experiment summary. Values retain the supplied precision.</text>
   </g>
   <g id="legend_1">
-   <g id="patch_22">
+   <g id="patch_23">
     <path d="M 619.048125 20.054438
 L 639.048125 20.054438
 L 639.048125 13.054438
@@ -365,7 +373,7 @@ z
    <g id="text_35">
     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #233b50" x="647.048125" y="20.054438" transform="rotate(-0 647.048125 20.054438)">M</text>
    </g>
-   <g id="patch_23">
+   <g id="patch_24">
     <path d="M 675.67625 20.054438
 L 695.67625 20.054438
 L 695.67625 13.054438
@@ -376,7 +384,7 @@ z
    <g id="text_36">
     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #233b50" x="703.67625" y="20.054438" transform="rotate(-0 703.67625 20.054438)">E0</text>
    </g>
-   <g id="patch_24">
+   <g id="patch_25">
     <path d="M 736.3575 20.054438
 L 756.3575 20.054438
 L 756.3575 13.054438
@@ -387,7 +395,7 @@ z
    <g id="text_37">
     <text style="font-size: 10px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #233b50" x="764.3575" y="20.054438" transform="rotate(-0 764.3575 20.054438)">E1</text>
    </g>
-   <g id="patch_25">
+   <g id="patch_26">
     <path d="M 797.03875 20.054438
 L 817.03875 20.054438
 L 817.03875 13.054438
